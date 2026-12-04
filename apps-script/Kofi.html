@@ -1,0 +1,196 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('Styles') ?>
+<style>.wrap.wide{max-width:1400px}
+td select,td input{padding:7px 8px;font-size:14px}
+.c-pri select{min-width:120px}
+.c-visit{min-width:270px}.c-visit .vis{display:flex;gap:6px}.c-visit input{width:150px}.c-visit select{width:110px}
+.c-tell select{min-width:175px}
+.c-what{min-width:220px}.c-unit{min-width:160px}.c-unit select{min-width:150px;margin-top:4px}
+.flag{display:block;margin-top:3px}
+tr.sec td{background:#f0f2ee;font-weight:800;font-size:14px;color:#1f2421;padding-top:14px}
+tr.sec .n{font-weight:600;color:#5d655f;margin-left:6px}
+tr.s1 td{background:#fdf0ef}
+tr.busy td{opacity:.55}
+.saving{display:block;margin-top:5px;font-size:12.5px;color:#13693a;font-weight:700}
+.warn{display:block;margin-top:5px;font-size:12.5px;color:#8c1d18;font-weight:700}
+.small{font-size:12.5px}
+.steps{background:#fff;border:1px solid #dfe3dc;border-radius:12px;padding:10px 16px;margin:10px 0;font-size:15px}
+.steps ol{margin:6px 0;padding-left:22px}
+#msg{position:sticky;top:0;z-index:5}
+tr.lv-urgent td{background:#fdf0ef}tr.lv-unsure td{background:#fff8e6}
+tr.child td{background:#f7f8f6}tr.child td:first-child{border-left:4px solid #b8c2b9;padding-left:10px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.btn{padding:10px 16px;border-radius:10px;border:1px solid #1f6b43;background:#1f6b43;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.btn.ghost{background:#fff;color:#1f6b43}.btn.sm{padding:5px 10px;font-size:13px;margin-top:6px}
+.lvl{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.lvl.urgent{background:#f9d6d3;color:#8c1d18}.lvl.medium{background:#fde7c8;color:#7a4a05}.lvl.not{background:#e6f4ea;color:#13693a}.lvl.unsure{background:#fff1c2;color:#6b5300}
+</style></head>
+<body><div class="bar"><a href="<?= base ?>">Kestrel</a><span class="sub">The office: open requests</span></div>
+<div class="wrap wide">
+<h1>Open requests</h1>
+<div class="steps"><b>How to use this page</b>
+<ol>
+<li>Read the requests below (newest first), then press <b>Sort by urgency</b>. It groups them: <b>Urgent</b>, <b>Medium</b>, <b>Not urgent</b>, and <b>Unsure</b> (the sorter couldn't tell, so read those yourself).</li>
+<li>Work from the top. Set <b>priority</b> on each one. Emergencies go to Gus today on the on-call line.</li>
+<li>To book Gus: pick the <b>day and time</b> under Next visit, then choose <b>Visit booked</b> under Tell tenant. That sends written notice. Gus only sees jobs with at least 24 hours' notice.</li>
+<li>Emails to the office come in by themselves every 5 minutes. Press <b>Check for new emails</b> to bring them in now.</li>
+<li>A grey row under another request is the <b>same job reported again</b>. Press <b>Merge</b> to fold it into the first one.</li>
+</ol>
+<span class="muted">The sorter reads what's wrong, not the tenant's "URGENT". Its level is a suggestion. Priority is always yours.</span></div>
+<div class="tools"><button class="btn" id="sortBtn" onclick="toggleSort()">Sort by urgency</button>
+<button class="btn ghost" id="mailBtn" onclick="checkMail()">Check for new emails</button>
+<input id="q" placeholder="Search by tenant, building or problem" oninput="draw()" style="max-width:420px;margin:0"></div>
+<div id="msg"></div>
+<div style="overflow-x:auto;margin-top:10px"><table id="t"><tr><td class="spin">Loading…</td></tr></table></div>
+</div>
+<script>
+var R = [], U = [];
+var BUSY = {}, WARN = {}, SORTED = false;
+var TELL = ["We've got it", 'Already have it', 'Visit booked', 'Visit moved', 'Waiting on owner', 'Fixed, is it OK?'];
+var GROUPS = [
+  { key: 'urgent', label: 'Urgent: might be an emergency' },
+  { key: 'medium', label: 'Medium: hard to live with, or getting worse' },
+  { key: 'not urgent', label: 'Not urgent' },
+  { key: 'unsure', label: 'Unsure: the sorter couldn\'t tell, read these yourself' }
+];
+var TIMES = [];
+(function () { for (var h = 8; h <= 17; h++) for (var m = 0; m < 60; m += 30) { if (h === 17 && m) break; TIMES.push(('0' + h).slice(-2) + ':' + (m ? '30' : '00')); } })();
+function label(t) { var h = +t.slice(0, 2), m = t.slice(3); return (h % 12 || 12) + ':' + m + (h < 12 ? ' AM' : ' PM'); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function load() { google.script.run.withSuccessHandler(function (r) { R = r; draw(); }).getOpenRequests(); }
+google.script.run.withSuccessHandler(function (u) { U = u; draw(); }).getUnits();
+var TOO_SOON = 'Too soon for 24 hours\' notice. Gus won\'t see this job. Pick a later time, or set priority to emergency if it can\'t wait.';
+
+/** Which group a request goes in. Kofi's own priority wins over the sorter. */
+function group(r) {
+  if (r.priority === 'emergency') return 'urgent';
+  if (r.priority === 'normal' && r.level === 'urgent') return 'medium';
+  return r.level || 'unsure';
+}
+function lvlPill(r) {
+  var g = group(r), cls = g === 'not urgent' ? 'not' : g;
+  var name = { urgent: 'Urgent', medium: 'Medium', 'not urgent': 'Not urgent', unsure: 'Unsure' }[g];
+  var why = r.priority ? 'you set ' + r.priority : (r.why || '');
+  return '<br><span class="lvl ' + cls + '">' + name + (why ? ': ' + esc(why) : '') + '</span>';
+}
+
+function row(r, child) {
+  var told = String(r.told || '');
+  var cls = /^✓/.test(told) ? 'p-g' : (/call list|Rebook|Needs/.test(told) ? 'p-y' : (/Not sent/.test(told) ? 'p-r' : 'p-n'));
+  var d = r.nextVisit ? r.nextVisit.slice(0, 10) : '', tm = r.nextVisit ? r.nextVisit.slice(11, 16) : '';
+  var times = TIMES.indexOf(tm) < 0 && tm ? TIMES.concat([tm]).sort() : TIMES;
+  var busy = BUSY[r.row], dis = busy ? ' disabled' : '';
+  var noUnit = /not known/.test(r.unit);
+  var warn = WARN[r.row] || (r.tooSoon && r.nextVisit ? TOO_SOON : '');
+  var g = group(r);
+  var rowCls = (busy ? 'busy ' : '') + (child ? 'child ' : '') + (!r.priority && g === 'urgent' ? 'lv-urgent' : (!r.priority && g === 'unsure' ? 'lv-unsure' : ''));
+  var merge = r.parent ? '<br><button class="btn ghost sm"' + dis + ' onclick="merge(' + r.row + ',' + r.parent + ')">Same job: merge into #' + esc(r.parent) + '</button>' : '';
+  return '<tr id="r' + r.row + '" class="' + rowCls + '"><td>' + esc(r.req) + '</td>' +
+    '<td>' + esc(r.reported) + '<br><span class="small muted">' + esc(r.channel || '') + (r.daysOld !== '' ? ' · ' + r.daysOld + 'd' : '') + '</span></td>' +
+    '<td class="c-unit"><b>' + esc(r.unit) + '</b><br><span class="small">' + esc(r.tenant) + '</span>' +
+      (noUnit ? '<select' + dis + ' onchange="if(this.value)save(' + r.row + ',{unitKey:this.value})"><option value="">Match the unit…</option>' +
+        U.map(function (u) { return '<option value="' + esc(u.key) + '">' + esc(u.label) + '</option>'; }).join('') + '</select>' : '') +
+      (r.flags ? '<span class="flag pill p-y small">' + esc(r.flags) + '</span>' : '') + merge + '</td>' +
+    '<td class="c-what">' + esc(r.what) + lvlPill(r) + (r.petEntry ? '<br><span class="small muted">' + esc(r.petEntry) + '</span>' : '') +
+      (r.landlordOk ? '<br><span class="small muted">Owner: ' + esc(r.landlordOk) + '</span>' : '') + '</td>' +
+    '<td>' + esc(r.urgent) + '</td>' +
+    '<td class="c-pri"><select' + dis + ' onchange="save(' + r.row + ',{priority:this.value})"><option value="">Set…</option><option' + (r.priority === 'normal' ? ' selected' : '') + '>normal</option><option' + (r.priority === 'emergency' ? ' selected' : '') + '>emergency</option></select></td>' +
+    '<td class="c-visit"><div class="vis"><input type="date" id="d' + r.row + '" value="' + esc(d) + '"' + dis + ' onchange="visit(' + r.row + ')">' +
+      '<select id="h' + r.row + '"' + dis + ' onchange="visit(' + r.row + ')"><option value="">Time…</option>' +
+      times.map(function (t) { return '<option value="' + t + '"' + (t === tm ? ' selected' : '') + '>' + label(t) + '</option>'; }).join('') + '</select></div>' +
+      (d && !tm ? '<span class="small muted">Pick a time</span>' : '') + (warn ? '<span class="warn">' + esc(warn) + '</span>' : '') + '</td>' +
+    '<td class="small">' + esc(r.reach) + '</td>' +
+    '<td class="c-tell"><select' + dis + ' onchange="if(this.value)save(' + r.row + ',{tell:this.value})"><option value="">Choose…</option>' +
+      TELL.filter(function (t) { return t !== 'Already have it' || r.parent; }).map(function (t) { return '<option' + (t === r.tell ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+      (busy ? '<span class="saving">' + esc(busy) + '</span>' : '') + '</td>' +
+    '<td><span class="pill ' + cls + ' small">' + esc(told || 'Not told yet') + '</span></td></tr>';
+}
+
+var HEAD = '<tr><th>req</th><th>reported</th><th>unit · tenant</th><th>what they said</th><th>tenant said urgent</th><th>priority</th><th>next visit</th><th>how to reach</th><th>tell tenant</th><th>tenant told</th></tr>';
+function secRow(text, n) { return '<tr class="sec"><td colspan="10">' + esc(text) + '<span class="n">' + n + '</span></td></tr>'; }
+
+function draw() {
+  var q = document.getElementById('q').value.toLowerCase();
+  var rows = R.filter(function (r) { return !q || (r.tenant + ' ' + r.unit + ' ' + r.what + ' ' + r.req).toLowerCase().indexOf(q) >= 0; });
+  var html = HEAD;
+  if (!SORTED) {
+    html += secRow('All open requests, newest first', rows.length);
+    rows.forEach(function (r) { html += row(r); });
+  } else {
+    // Follow-ups sit under the request they repeat, unless the repeat sounds urgent and the first doesn't.
+    var byReq = {}, kids = {};
+    rows.forEach(function (r) { byReq[r.req] = r; });
+    var top = rows.filter(function (r) {
+      var p = r.parent && byReq[r.parent];
+      if (p && !(group(r) === 'urgent' && group(p) !== 'urgent')) { (kids[p.req] = kids[p.req] || []).push(r); return false; }
+      return true;
+    });
+    GROUPS.forEach(function (G) {
+      var list = top.filter(function (r) { return group(r) === G.key; }).sort(function (a, b) {
+        // Not yet decided first, then the one waiting longest.
+        return (a.priority ? 1 : 0) - (b.priority ? 1 : 0) || a.reportedAt - b.reportedAt;
+      });
+      if (!list.length) return;
+      var n = list.reduce(function (c, r) { return c + 1 + (kids[r.req] || []).length; }, 0);
+      html += secRow(G.label, n);
+      list.forEach(function (r) {
+        html += row(r);
+        (kids[r.req] || []).forEach(function (k) { html += row(k, true); });
+      });
+    });
+  }
+  if (!rows.length) html += '<tr><td colspan="10" class="muted">Nothing open' + (q ? ' matches that search' : '') + '.</td></tr>';
+  document.getElementById('t').innerHTML = html;
+}
+function toggleSort() {
+  SORTED = !SORTED;
+  document.getElementById('sortBtn').textContent = SORTED ? 'Show newest first' : 'Sort by urgency';
+  document.getElementById('sortBtn').className = SORTED ? 'btn ghost' : 'btn';
+  draw();
+  document.getElementById('msg').innerHTML = SORTED ? '<p class="alert green">Sorted: Urgent first, then Medium, Not urgent, and Unsure. Start at the top.</p>' : '';
+}
+function checkMail() {
+  var b = document.getElementById('mailBtn'), m = document.getElementById('msg');
+  if (b.disabled) return;
+  b.disabled = true; b.textContent = 'Checking…'; m.innerHTML = '';
+  function done() { b.disabled = false; b.textContent = 'Check for new emails'; }
+  google.script.run.withSuccessHandler(function (res) {
+    done();
+    if (!res.ok) { m.innerHTML = '<p class="alert red">' + esc(res.error) + '</p>'; return; }
+    R = res.rows; draw();
+    var n = res.added, k = res.replies;
+    m.innerHTML = '<p class="alert green">' + (n || k
+      ? (n ? n + ' new request' + (n > 1 ? 's' : '') + ' added' + (SORTED ? ' and sorted' : ' at the top') : '') + (n && k ? ', ' : '') + (k ? k + ' tenant repl' + (k > 1 ? 'ies' : 'y') + ' filed on their request' : '') + '.'
+      : 'No new emails.') + '</p>';
+  }).withFailureHandler(function (e) { done(); m.innerHTML = '<p class="alert red">' + esc(e.message) + '</p>'; }).checkInboxFromPage();
+}
+function visit(row) {
+  var d = document.getElementById('d' + row).value, t = document.getElementById('h' + row).value;
+  if (d && !t) return;            // wait until both are picked
+  save(row, { nextVisit: d ? d + 'T' + t : '' });
+}
+function merge(row, into) { save(row, { merge: true }, 'Merged into #' + into + '. The first request has a note with this report.'); }
+function save(row, f, okText) {
+  if (BUSY[row]) return;          // one save per row at a time
+  BUSY[row] = f.tell ? 'Sending…' : 'Saving…';
+  draw();
+  var m = document.getElementById('msg');
+  m.innerHTML = '';
+  google.script.run.withSuccessHandler(function (res) {
+    delete BUSY[row];
+    if (!res.ok) { m.innerHTML = '<p class="alert red">' + esc(res.error) + '</p>'; load(); return; }
+    if (res.warn) WARN[row] = res.warn; else delete WARN[row];
+    R = res.rows; draw();
+    var done = res.rows.filter(function (x) { return x.row === row; })[0];
+    var who = done ? ' (' + esc(done.unit) + ', ' + esc(done.tenant) + ')' : '';
+    m.innerHTML = okText ? '<p class="alert green">' + esc(okText) + '</p>'
+      : res.skipped ? '<p class="alert amber">Already sent a moment ago, so it wasn\'t sent twice.</p>'
+      : res.warn && f.tell ? '<p class="alert amber">Sent: ' + esc(f.tell) + who + '. ' + esc(res.warn) + '</p>'
+      : f.tell ? '<p class="alert green">Sent: ' + esc(f.tell) + who + '. The tenant told column has the date and how it went.</p>'
+      : res.warn ? '<p class="alert amber">Saved. ' + esc(res.warn) + '</p>'
+      : '<p class="alert green">Saved' + who + '.' + (f.priority && SORTED ? ' The list has been re-sorted.' : '') + '</p>';
+    var el = document.getElementById('r' + row);
+    if (el) el.scrollIntoView({ block: 'center' });
+  }).withFailureHandler(function (e) { delete BUSY[row]; draw(); m.innerHTML = '<p class="alert red">' + esc(e.message) + '</p>'; }).kofiSave(row, f);
+}
+load();
+</script></body></html>

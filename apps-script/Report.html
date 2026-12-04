@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('Styles') ?></head>
+<body><div class="bar"><a href="<?= base ?>">Kestrel Property Management</a><span class="sub">Report a problem</span></div>
+<div class="wrap">
+<div id="formBox">
+<h1>Report a problem</h1>
+<p class="muted">It goes straight into the office's repair list. You'll hear back when Gus is booked, at least a day ahead.</p>
+
+<form id="f" onsubmit="return send(event)">
+<div class="row">
+  <div><label for="building">Building</label><select id="building" required onchange="fillUnits()"><option value="">Loading…</option></select></div>
+  <div style="max-width:140px"><label for="unit">Unit</label><select id="unit" required><option value="">–</option></select></div>
+</div>
+
+<label for="name">Your name</label>
+<input id="name" required autocomplete="name">
+<div class="choice" style="margin-top:8px"><label><input type="checkbox" id="writingFor"><span>I'm writing for the tenant (family or helper)</span></label></div>
+
+<label for="what">What's wrong?</label>
+<textarea id="what" required placeholder="e.g. Leak under the bathroom sink, dripping into the cabinet"></textarea>
+
+<label>Is water coming in, no heat, no power, or are you locked out?</label>
+<div class="choice">
+  <label><input type="radio" name="emergency" value="no" checked onchange="emerg()"><span>No</span></label>
+  <label><input type="radio" name="emergency" value="yes" onchange="emerg()"><span>Yes</span></label>
+</div>
+<div id="emergBox" class="alert red hide"><b>Call the on-call line now: 902-555-0110.</b> Gus carries it day and night. You can still send this form so the office has it in writing.</div>
+
+<label>Any pets in the unit?</label>
+<div class="choice">
+  <label><input type="radio" name="pet" value="no" checked onchange="petBox()"><span>No pets</span></label>
+  <label><input type="radio" name="pet" value="yes" onchange="petBox()"><span>Yes</span></label>
+</div>
+<input id="petNote" class="hide" style="margin-top:8px" placeholder="e.g. Dog, I'll shut him in the bedroom">
+
+<label>If you're out when Gus comes, can he go in?</label>
+<div class="choice">
+  <label><input type="radio" name="entry" value="yes"><span>Yes, go in</span></label>
+  <label><input type="radio" name="entry" value="no" checked><span>No, I'll be home</span></label>
+</div>
+
+<label>Best way to reach you</label>
+<div class="choice">
+  <label><input type="radio" name="reach" value="text" checked><span>Text</span></label>
+  <label><input type="radio" name="reach" value="email"><span>Email</span></label>
+  <label><input type="radio" name="reach" value="phone"><span>Phone call</span></label>
+</div>
+<input id="contact" style="margin-top:8px" placeholder="Phone number or email (leave blank to use what we have on file)">
+
+<button class="btn big" id="go" type="submit">Send to the office</button>
+<p id="err" class="alert red hide"></p>
+</form>
+</div>
+
+<div id="done" class="hide">
+<h1>Got it ✓</h1>
+<div class="card"><p style="margin:0 0 6px">Your request number is</p><p style="font-size:34px;font-weight:800;margin:0" id="reqNo"></p><p class="muted" id="addr" style="margin:4px 0 0"></p></div>
+<p><b>What happens next:</b> Kofi reads every request Monday to Friday, 9 to 5. When Gus is booked, you'll get a notice at least a day ahead with the day and time.</p>
+<div id="doneEmerg" class="alert red hide"><b>If you haven't already, call the on-call line now: 902-555-0110.</b></div>
+<p><a class="btn o" href="<?= base ?>?page=track">Check on my repair</a></p>
+<p class="muted">Questions? Call the office, or reply to the message we send you. Please don't text Gus directly.</p>
+</div>
+</div>
+<script>
+var B = [];
+google.script.run.withSuccessHandler(function (b) {
+  B = b;
+  var s = document.getElementById('building');
+  s.innerHTML = '<option value="">Choose your building</option>' + b.map(function (x) { return '<option>' + x.building + '</option>'; }).join('');
+}).getBuildings();
+function fillUnits() {
+  var b = B.filter(function (x) { return x.building === document.getElementById('building').value; })[0];
+  document.getElementById('unit').innerHTML = '<option value="">–</option>' + (b ? b.units.map(function (u) { return '<option>' + u + '</option>'; }).join('') : '');
+}
+function val(n) { var e = document.querySelector('input[name=' + n + ']:checked'); return e ? e.value : ''; }
+function emerg() { document.getElementById('emergBox').classList.toggle('hide', val('emergency') !== 'yes'); }
+function petBox() { document.getElementById('petNote').classList.toggle('hide', val('pet') !== 'yes'); }
+function send(ev) {
+  ev.preventDefault();
+  var go = document.getElementById('go'); go.disabled = true; go.textContent = 'Sending…';
+  var f = {
+    building: document.getElementById('building').value, unit: document.getElementById('unit').value,
+    name: document.getElementById('name').value, writingFor: document.getElementById('writingFor').checked ? 'yes' : 'no',
+    what: document.getElementById('what').value, emergency: val('emergency'), pet: val('pet'),
+    petNote: document.getElementById('petNote').value, entry: val('entry'), reach: val('reach'),
+    contact: document.getElementById('contact').value
+  };
+  google.script.run.withSuccessHandler(function (r) {
+    document.getElementById('formBox').classList.add('hide');
+    document.getElementById('done').classList.remove('hide');
+    document.getElementById('reqNo').textContent = '#' + r.req;
+    document.getElementById('addr').textContent = r.address;
+    document.getElementById('doneEmerg').classList.toggle('hide', !r.emergency);
+    window.scrollTo(0, 0);
+  }).withFailureHandler(function (e) {
+    go.disabled = false; go.textContent = 'Send to the office';
+    var x = document.getElementById('err'); x.textContent = e.message; x.classList.remove('hide');
+  }).submitReport(f);
+  return false;
+}
+</script>
+</body></html>

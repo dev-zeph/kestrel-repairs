@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('Styles') ?></head>
+<body><div class="bar"><a href="<?= base ?>">Kestrel</a><span class="sub">Unit history</span></div>
+<div class="wrap wide" style="display:flex;gap:22px;flex-wrap:wrap">
+<div style="flex:1;min-width:320px">
+  <div class="noprint">
+  <label for="unit" style="margin-top:6px">Pick a unit</label>
+  <div class="row"><select id="unit" onchange="load()"><option>Loading…</option></select>
+  <button class="btn" style="flex:0;white-space:nowrap" onclick="window.print()">Save as PDF</button></div>
+  </div>
+  <div id="hist"><p class="muted" style="margin-top:20px">Pick a unit to see every request, visit and update with dates.</p></div>
+</div>
+<div style="width:380px" class="noprint">
+  <h2>Waiting on owners</h2>
+  <p class="muted" style="margin-top:-4px">Every job waiting on a landlord's OK, from the day they were asked.</p>
+  <div id="wait"><p class="spin">Loading…</p></div>
+</div>
+</div>
+<script>
+var P = <?!= params ?>;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+google.script.run.withSuccessHandler(function (u) {
+  var s = document.getElementById('unit');
+  s.innerHTML = '<option value="">Choose a unit…</option>' + u.map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>'; }).join('');
+  if (P.unit) { s.value = P.unit; load(); }
+}).getUnits();
+google.script.run.withSuccessHandler(function (w) {
+  document.getElementById('wait').innerHTML = w.length ? w.map(function (x) {
+    var cls = x.days >= 14 ? 'p-r' : (x.days >= 5 ? 'p-y' : 'p-n');
+    return '<div class="card" style="padding:12px;margin:8px 0;cursor:pointer" onclick="pick(\'' + esc(x.key).replace(/'/g, "\\'") + '\')">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(x.owner) + '</b><span class="pill ' + cls + '">' + x.days + ' days</span></div>' +
+      '<div>' + esc(x.unit) + ' · ' + esc(x.what) + '</div><div class="muted">$' + esc(x.amount) + ' · asked ' + esc(x.asked) + '</div></div>';
+  }).join('') : '<p class="muted">Nothing waiting on an owner.</p>';
+}).getWaitingOnOwners();
+function pick(k) { document.getElementById('unit').value = k; load(); window.scrollTo(0, 0); }
+function load() {
+  var k = document.getElementById('unit').value; if (!k) return;
+  var h = document.getElementById('hist'); h.innerHTML = '<p class="spin">Loading…</p>';
+  google.script.run.withSuccessHandler(function (d) {
+    var chips = [];
+    if (d.openDays !== null) chips.push('<span class="pill p-r">Open ' + d.openDays + ' days</span>');
+    else chips.push('<span class="pill p-g">Nothing open</span>');
+    if (d.waitingDays !== null) chips.push('<span class="pill p-y">Waiting on owner ' + d.waitingDays + ' days</span>');
+    chips.push('<span class="pill p-n">Gus visits: ' + d.visits + '</span>');
+    chips.push('<span class="pill p-n">Tenant contacts: ' + d.inCount + ' in, ' + d.outCount + ' out</span>');
+    h.innerHTML = '<h1>' + esc(d.title) + '</h1><p class="muted" style="margin:0">' + esc(d.tenant) + ' · owner ' + esc(d.owner) + '</p>' +
+      '<p style="display:flex;gap:6px;flex-wrap:wrap">' + chips.join('') + '</p>' +
+      (d.events.length ? '<table><tr><th style="width:150px">Date</th><th>What happened</th><th style="width:130px">Who</th><th style="width:90px">How</th></tr>' +
+        d.events.map(function (e) { return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.what) + '</td><td>' + esc(e.who) + '</td><td>' + esc(e.how) + '</td></tr>'; }).join('') + '</table>'
+        : '<p class="muted">No requests on record since August.</p>') +
+      '<p class="muted">Built from Kofi\'s sheet and the log of every update sent. Printed ' + esc(d.printed) + '.</p>';
+  }).getUnitHistory(k);
+}
+</script></body></html>

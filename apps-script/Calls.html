@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('Styles') ?>
+<style>body{font-size:14px;background:#fff}.card{padding:12px}.btn{padding:7px 10px;font-size:13px}</style></head>
+<body><div style="padding:12px">
+<p class="muted" style="margin-top:0">Tenants with no text or email. Read this out, then tick it.</p>
+<div id="list"><p class="spin">Loading…</p></div>
+</div>
+<script>
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function draw(l) {
+  document.getElementById('list').innerHTML = l.length ? l.map(function (c) {
+    return '<div class="card"><b>' + esc(c.name) + '</b><br>' + esc(c.unit) + '<br><a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a>' +
+      '<p style="margin:8px 0">"' + esc(c.say) + '"</p>' +
+      (c.needsWritten ? '<p class="muted" style="margin:0 0 6px">Then drop a written notice in their mailbox.</p>' : '') +
+      '<button class="btn" onclick="mark(' + c.row + ',\'told\')">Told ✓</button> ' +
+      '<button class="btn o" onclick="mark(' + c.row + ',\'no answer\')">No answer</button> ' +
+      (c.needsWritten ? '<button class="btn o" onclick="mark(' + c.row + ',\'new time\')">Needs new time</button>' : '') + '</div>';
+  }).join('') : '<p>No calls to make. ✓</p>';
+}
+function mark(row, r) { google.script.run.withSuccessHandler(draw).markCall(row, r); }
+google.script.run.withSuccessHandler(draw).getCallList();
+</script></body></html>

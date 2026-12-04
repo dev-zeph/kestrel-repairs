@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('Styles') ?>
+<style>.step{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.dot{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:2px solid #b9c0b7;color:#fff}
+.dot.d{background:#13693a;border-color:#13693a}.dot.a{border-color:#c98a00;background:#fef4dc;color:#8a5a00}</style></head>
+<body><div class="bar"><a href="<?= base ?>">Kestrel Property Management</a><span class="sub">Check on my repair</span></div>
+<div class="wrap">
+<h1>Check on my repair</h1>
+<form onsubmit="return look(event)">
+<div class="row">
+  <div><label for="building">Building</label><select id="building" required onchange="fillUnits()"><option value="">Loading…</option></select></div>
+  <div style="max-width:140px"><label for="unit">Unit</label><select id="unit" required><option value="">–</option></select></div>
+</div>
+<label for="last4">Last 4 digits of your phone number</label>
+<input id="last4" inputmode="numeric" maxlength="4" required placeholder="e.g. 0111">
+<button class="btn big" id="go">Show my repair</button>
+</form>
+<div id="out"></div>
+</div>
+<script>
+var B = [];
+google.script.run.withSuccessHandler(function (b) {
+  B = b; document.getElementById('building').innerHTML = '<option value="">Choose your building</option>' + b.map(function (x) { return '<option>' + x.building + '</option>'; }).join('');
+}).getBuildings();
+function fillUnits() {
+  var b = B.filter(function (x) { return x.building === document.getElementById('building').value; })[0];
+  document.getElementById('unit').innerHTML = '<option value="">–</option>' + (b ? b.units.map(function (u) { return '<option>' + u + '</option>'; }).join('') : '');
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function look(ev) {
+  ev.preventDefault();
+  var o = document.getElementById('out'); o.innerHTML = '<p class="spin">Looking…</p>';
+  google.script.run.withSuccessHandler(function (r) {
+    if (r.error) { o.innerHTML = '<p class="alert red">' + esc(r.error) + '</p>'; return; }
+    if (!r.list.length) { o.innerHTML = '<p class="alert green">No open repairs for ' + esc(r.address) + '. <a href="<?= base ?>?page=report">Report a problem</a></p>'; return; }
+    o.innerHTML = '<h2>' + esc(r.address) + '</h2>' + r.list.map(function (j) {
+      return '<div class="card"><b>' + esc(j.what) + '</b> <span class="muted">#' + j.req + '</span>' + j.steps.map(function (s) {
+        var cls = s.done ? 'd' : (s.active ? 'a' : '');
+        return '<div class="step"><div class="dot ' + cls + '">' + (s.done ? '✓' : '') + '</div><div><b>' + esc(s.label) + '</b><br><span class="muted">' + esc(s.note || '') + '</span></div></div>';
+      }).join('') + '</div>';
+    }).join('') + '<p class="muted">Questions? Call the office at ' + esc(r.office) + '.</p>';
+  }).trackRepair(document.getElementById('building').value, document.getElementById('unit').value, document.getElementById('last4').value);
+  return false;
+}
+</script></body></html>

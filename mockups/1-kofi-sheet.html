@@ -1,0 +1,30 @@
+<html><head><link rel="stylesheet" href="base.css"></head><body style="width:1600px;height:900px;position:relative">
+<div class="app">
+ <div class="top"><div class="logo"></div><div><div class="title">Kestrel repair requests</div>
+ <div class="menus"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Extensions</span><span class="k">Kestrel ▾</span></div></div></div>
+ <div class="grid">
+ <table class="s" style="width:1230px">
+ <colgroup><col style="width:34px"><col style="width:40px"><col style="width:78px"><col style="width:135px"><col style="width:180px"><col style="width:88px"><col style="width:120px"><col style="width:150px"><col style="width:140px"><col style="width:265px"></colgroup>
+ <tr><th class="rn"></th><th>req</th><th>reported</th><th>unit / tenant</th><th>what they said</th><th>priority</th><th>next visit</th><th class="new">How to reach ▾</th><th class="new">Tell tenant ▾</th><th class="new">Tenant told (automatic)</th></tr>
+ <tr><td class="rn">1</td><td>90</td><td>Nov 9</td><td>41 Harlow #6 · Tasha</td><td>leak under my bathroom sink</td><td>normal</td><td>Fri Dec 4, 2:30</td><td class="new"><span class="pill b dd">Text + email</span></td><td class="new"><span class="pill g dd">Visit booked</span></td><td class="new"><span class="pill g">✓ Dec 2, 11:05 · text + email</span></td></tr>
+ <tr class="dup"><td class="rn">2</td><td>100</td><td>Nov 16</td><td>41 Harlow #6 · Tasha</td><td>calling again about my sink leak</td><td>normal</td><td></td><td class="new"></td><td class="new"></td><td class="new"><span class="pill gr">Same unit as #90, merged</span></td></tr>
+ <tr><td class="rn">3</td><td>111</td><td>Nov 23</td><td>7 Alder #2 · Agnes</td><td>heater in back bedroom is cold</td><td>normal</td><td>Fri Dec 4, 9:30</td><td class="new"><span class="pill y dd">Phone call (landline)</span></td><td class="new"><span class="pill g dd">Visit booked</span></td><td class="new"><span class="pill y">On today's call list</span></td></tr>
+ <tr><td class="rn">4</td><td>114</td><td>Nov 24</td><td>12 Cove #5 · Jordan</td><td>urgent!! kitchen tap dripping</td><td>normal</td><td>Fri Dec 4, 8:30</td><td class="new"><span class="pill b dd">Text</span></td><td class="new"><span class="pill g dd">Visit booked</span></td><td class="new"><span class="pill g">✓ Dec 2, 11:06 · text</span></td></tr>
+ <tr><td class="rn">5</td><td>116</td><td>Nov 25</td><td>118 Elmridge #9 · Ahmed</td><td>bath fan grinding then stops</td><td>normal</td><td>Fri Dec 4, 1:30</td><td class="new"><span class="pill b dd">Text</span></td><td class="new sel"><span class="pill gr dd">Choose…</span>
+   <div class="menu" style="left:-2px;top:31px"><div class="sub" style="padding-top:4px">Sends straight away, using “How to reach”</div><div>We've got it</div><div class="h"><b>Visit booked</b> (uses next visit)</div><div>Visit moved</div><div>Waiting on owner</div><div>Fixed, is it OK?</div></div></td><td class="new"><span class="pill r">Not told yet</span></td></tr>
+ <tr><td class="rn">6</td><td>106</td><td>Nov 19</td><td>22 Pinehill #4 · Wendell</td><td>fridge isn't cold, food going off</td><td>normal</td><td>owner asked Nov 24</td><td class="new"><span class="pill b dd">Text + email</span></td><td class="new"><span class="pill y dd">Waiting on owner</span></td><td class="new"><span class="pill g">✓ Dec 2, 11:08 · text + email</span></td></tr>
+ <tr><td class="rn">7</td><td>50</td><td>Sep 29</td><td>9 Juniper #3 · Earl</td><td>bathroom fan stopped, buzzes</td><td>normal</td><td>owner asked Oct 2</td><td class="new"><span class="pill y dd">Family email + call</span></td><td class="new"><span class="pill y dd">Waiting on owner</span></td><td class="new"><span class="pill g">✓ Dec 2 · Dianne emailed</span> <span class="pill r">Owner 61 days</span></td></tr>
+ <tr><td class="rn">8</td><td>120</td><td>Nov 27</td><td>88 Rosebank #1 · Noel</td><td>apartment door won't latch</td><td>normal</td><td></td><td class="new"><span class="pill b dd">Email</span></td><td class="new"><span class="pill g dd">We've got it</span></td><td class="new"><span class="pill g">✓ Dec 2, 11:10 · email</span></td></tr>
+ </table>
+ <div class="side">
+  <h3>Today's calls (landline tenants)</h3>
+  <div class="muted">Tenants with no text or email. Read this out, then tick it.</div>
+  <div class="card"><div class="n">Agnes Boudreau · 7 Alder #2 · 902-555-0109</div>“Hi Agnes, it's Kofi from Kestrel. Gus is coming Friday, Dec 4 at 9:30 for the heater in your back bedroom. Does that still work?”<br><span class="btn">Told ✓</span> <span class="btn o">No answer</span> <span class="btn o">Needs new time</span></div>
+  <div class="card"><div class="n">Earl Langille · 9 Juniper #3 · 902-555-0141</div>“Hi Earl, the fan is still waiting on the owner's OK. Marie is calling her this week. We'll call you as soon as there's a date.”<br><span class="btn">Told ✓</span> <span class="btn o">No answer</span></div>
+  <div class="muted" style="margin-top:14px">Owners not answering after 5 days go to Marie's list automatically.</div>
+ </div>
+ </div>
+ <div class="tabs"><div class="tab on">Requests</div><div class="tab">Tenant list (from Linda)</div><div class="tab">Unit history</div><div class="tab">Log</div></div>
+</div>
+<div class="cap"><b>Kofi:</b> his own sheet, same rows. Three new columns: <b>How to reach</b> fills itself from Linda's tenant list, <b>Tell tenant</b> is one dropdown that sends the update, and <b>Tenant told</b> stamps the date. Repeat rows for the same unit get flagged. Landline tenants go on a call list with words to read out.</div>
+</body></html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html><html><head><base target="_top"><?!= include('Styles') ?>
+<style>.job{background:#fff;border:1px solid #dfe3dc;border-radius:12px;padding:14px;margin:10px 0}
+.job .t{font-size:22px;font-weight:800;color:#13693a}.job .a{font-size:19px;font-weight:700}.job .w{font-size:17px;margin:4px 0}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1;padding:12px 6px;font-size:15px}
+.sms{white-space:pre-wrap;background:#e9e9eb;border-radius:16px;padding:12px 14px;font-size:15px}</style></head>
+<body><div class="bar"><a href="<?= base ?>">Kestrel</a><span class="sub">Gus's day</span></div>
+<div class="wrap">
+<div class="row noprint" style="align-items:center;margin-top:10px">
+  <button class="btn o" style="flex:0" onclick="shift(-1)">‹</button>
+  <h1 id="label" style="text-align:center;margin:0;font-size:22px">…</h1>
+  <button class="btn o" style="flex:0" onclick="shift(1)">›</button>
+</div>
+<div id="jobs"><p class="spin">Loading…</p></div>
+<div id="held"></div>
+<h2>Morning text</h2>
+<p class="muted">What lands on Gus's phone at 7:30. Built from the office list, nobody types it.</p>
+<div class="sms" id="sms"></div>
+</div>
+<script>
+var P = <?!= params ?>;
+var day = P.day || ymd(new Date());
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function shift(n) { var p = day.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + n); day = ymd(d); load(); }
+function load() {
+  document.getElementById('jobs').innerHTML = '<p class="spin">Loading…</p>';
+  google.script.run.withSuccessHandler(render).getGusDay(day);
+}
+function render(d) {
+  document.getElementById('label').textContent = d.label;
+  document.getElementById('sms').textContent = d.text;
+  var j = document.getElementById('jobs');
+  if (!d.jobs.length) j.innerHTML = '<div class="card">No jobs booked with notice for this day.</div>';
+  else j.innerHTML = d.jobs.map(function (x, i) {
+    return '<div class="job" id="j' + x.row + '"><div class="t">' + (i + 1) + ') ' + esc(x.time) + (x.emergency ? ' <span class="pill p-r">emergency</span>' : '') + '</div>' +
+      '<div class="a">' + esc(x.address) + ' #' + esc(x.unit) + '</div><div class="w">' + esc(x.what) + '</div>' +
+      '<div>' + esc(x.tenant) + ' · <a href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a></div>' +
+      (x.petEntry ? '<div style="margin-top:4px"><span class="pill p-y">' + esc(x.petEntry) + '</span></div>' : '') +
+      '<div class="muted" style="margin-top:4px">' + (x.emergency ? 'Emergency, no notice needed' : 'Notice sent ' + esc(x.notice)) + '</div>' +
+      '<div class="acts noprint"><button class="btn" onclick="mark(' + x.row + ',\'fixed\')">Done</button>' +
+      '<button class="btn o" onclick="mark(' + x.row + ',\'no one home\')">No one home</button>' +
+      '<button class="btn o" onclick="mark(' + x.row + ',\'dog, couldn\\\'t go in\')">Dog</button></div></div>';
+  }).join('');
+  document.getElementById('held').innerHTML = d.held.length ?
+    '<div class="alert amber"><b>Not on your list (' + d.held.length + '):</b> tenant hasn\'t had 24 hours\' notice yet, so Kofi needs to send it or rebook.<br>' +
+    d.held.map(function (x) { return esc(x.time) + ' ' + esc(x.address) + ' #' + esc(x.unit) + ', ' + esc(x.what); }).join('<br>') + '</div>' : '';
+}
+function mark(row, outcome) {
+  var el = document.getElementById('j' + row);
+  var acts = el.querySelector('.acts');
+  if (acts.dataset.busy) return;
+  acts.dataset.busy = '1';
+  var was = acts.innerHTML;
+  acts.innerHTML = '<span class="pill p-n">Saving…</span>';
+  google.script.run.withSuccessHandler(function () {
+    el.style.opacity = .55;
+    el.querySelector('.acts').innerHTML = outcome === 'fixed'
+      ? '<span class="pill p-g">✓ Done. Tenant told, office has it.</span>'
+      : '<span class="pill p-y">Back to Kofi to rebook</span>';
+  }).withFailureHandler(function (e) {
+    acts.innerHTML = was; delete acts.dataset.busy;
+    acts.insertAdjacentHTML('afterend', '<p class="alert red">Didn\'t save: ' + esc(e.message) + '</p>');
+  }).gusMark(row, outcome);
+}
+load();
+</script></body></html>

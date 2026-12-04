@@ -1,0 +1,48 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#e8eaed;color:#202124;font-size:13px}
+.cap{position:absolute;left:24px;bottom:16px;right:24px;background:#202124;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;line-height:1.4}
+.cap b{color:#fbbc04}
+/* sheets chrome */
+.app{position:absolute;inset:16px 16px 70px 16px;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.logo{width:26px;height:34px;background:#0f9d58;border-radius:3px;position:relative}
+.logo:after{content:"";position:absolute;inset:12px 6px 8px 6px;border:2px solid #fff;border-radius:1px}
+.title{font-size:17px}
+.menus{display:flex;gap:14px;color:#444;font-size:13px;margin-top:2px}
+.menus .k{background:#e6f4ea;color:#137333;font-weight:600;padding:1px 8px;border-radius:4px;position:relative}
+.tabs{display:flex;gap:2px;background:#f1f3f4;border-top:1px solid #dadce0;padding:0 10px}
+.tab{padding:7px 16px;color:#5f6368;font-size:12px}
+.tab.on{background:#fff;color:#137333;font-weight:600;border-bottom:3px solid #137333}
+.grid{flex:1;overflow:hidden;position:relative}
+table.s{border-collapse:collapse;width:100%;table-layout:fixed}
+table.s th{background:#f8f9fa;border:1px solid #e2e3e3;font-weight:600;font-size:11.5px;padding:5px 6px;text-align:left;color:#3c4043}
+table.s td{border:1px solid #e2e3e3;padding:6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:31px}
+th.new{background:#e6f4ea!important;color:#137333!important}
+td.new{background:#f6fbf7}
+.rn{width:34px;background:#f8f9fa!important;color:#80868b;text-align:center!important}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:600}
+.dd:after{content:" ▾";color:#5f6368;font-weight:400}
+.g{background:#e6f4ea;color:#137333}.y{background:#fef7e0;color:#b06000}.r{background:#fce8e6;color:#c5221f}.b{background:#e8f0fe;color:#1967d2}.gr{background:#f1f3f4;color:#5f6368}
+tr.dup td{color:#9aa0a6;background:#fafafa}
+.sel{outline:2px solid #1a73e8;outline-offset:-2px;position:relative;overflow:visible!important}
+.menu{position:absolute;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);border-radius:6px;padding:6px 0;z-index:5;font-size:13px;min-width:230px}
+.menu div{padding:7px 14px}
+.menu div.h{background:#e8f0fe}
+.menu .sub{color:#80868b;font-size:11.5px;padding-top:0}
+.side{position:absolute;right:0;top:0;bottom:0;width:330px;border-left:1px solid #dadce0;background:#fff;padding:14px;box-shadow:-2px 0 6px rgba(0,0,0,.06)}
+.side h3{font-size:15px;margin-bottom:4px}
+.side .muted{color:#5f6368;font-size:12px;margin-bottom:10px}
+.card{border:1px solid #dadce0;border-radius:8px;padding:10px;margin-bottom:10px;font-size:12.5px;line-height:1.45}
+.card .n{font-weight:600}
+.btn{display:inline-block;background:#1a73e8;color:#fff;border-radius:4px;padding:5px 12px;font-size:12px;font-weight:600;margin-top:6px}
+.btn.o{background:#fff;color:#1a73e8;border:1px solid #dadce0}
+/* phone */
+.phone{width:390px;height:780px;background:#111;border-radius:46px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.scr{width:100%;height:100%;background:#fff;border-radius:34px;overflow:hidden;display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;padding:12px 26px 4px;font-weight:600;font-size:14px}
+.hd{text-align:center;padding:6px 0 10px;border-bottom:1px solid #eee}
+.av{width:44px;height:44px;border-radius:50%;background:#9aa0a6;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-weight:700}
+.msgs{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.t{align-self:center;color:#8e8e93;font-size:11px}
+.in{align-self:flex-start;background:#e9e9eb;border-radius:18px;padding:9px 13px;max-width:82%;font-size:14.5px;line-height:1.38}
+.out{align-self:flex-end;background:#34c759;color:#fff;border-radius:18px;padding:9px 13px;max-width:75%;font-size:14.5px}
